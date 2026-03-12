@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FNPL Funded Loans Profile — Interactive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: #0f172a;
+      overflow: hidden;
+    }
+    .viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chart {
+      width: 1200px;
+      height: 675px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.35);
+      border-radius: 16px;
+      overflow: hidden;
+      transform: scale(min(1, calc(100vw / 1200), calc(100vh / 675)));
+      transform-origin: center center;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0ea5e9 100%);
+      color: #fff;
+      padding: 18px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8, #7dd3fc, #38bdf8, #0ea5e9);
+    }
+    .header-left h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .header-left .subtitle { font-size: 11px; font-weight: 400; opacity: 0.7; margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .header-tag {
+      padding: 4px 12px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 500;
+      cursor: default;
+      transition: background 0.2s;
+    }
+    .header-tag:hover { background: rgba(255,255,255,0.22); }
+
+    /* ── KPIs ── */
+    .kpis { display: flex; gap: 1px; background: #e2e8f0; }
+    .kpi {
+      flex: 1;
+      padding: 14px 16px;
+      background: #f8fafc;
+      text-align: center;
+      position: relative;
+      cursor: default;
+      transition: background 0.25s, transform 0.2s;
+    }
+    .kpi:hover { background: #eef2f7; transform: translateY(-1px); }
+    .kpi::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 32px; height: 3px;
+      border-radius: 0 0 3px 3px;
+      transition: width 0.3s;
+    }
+    .kpi:hover::before { width: 100%; border-radius: 0; }
+    .kpi:nth-child(1)::before { background: #0ea5e9; }
+    .kpi:nth-child(2)::before { background: #06b6d4; }
+    .kpi:nth-child(3)::before { background: #8b5cf6; }
+    .kpi:nth-child(4)::before { background: #10b981; }
+    .kpi:nth-child(5)::before { background: #f59e0b; }
+    .kpi-value { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .kpi:nth-child(1) .kpi-value { color: #0ea5e9; }
+    .kpi:nth-child(2) .kpi-value { color: #06b6d4; }
+    .kpi:nth-child(3) .kpi-value { color: #8b5cf6; }
+    .kpi:nth-child(4) .kpi-value { color: #10b981; }
+    .kpi:nth-child(5) .kpi-value { color: #f59e0b; }
+    .kpi-label { font-size: 10px; font-weight: 500; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+
+    /* ── Main ── */
+    .main { flex: 1; display: flex; min-height: 0; padding: 14px 24px 12px; gap: 16px; }
+
+    /* ── Table ── */
+    .table-wrap {
+      flex: 1; min-width: 0; min-height: 0;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    table { width: 100%; height: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed; }
+    th, td { padding: 7px 10px; text-align: right; vertical-align: middle; border-bottom: 1px solid #f1f5f9; transition: background 0.2s, color 0.2s; }
+    th {
+      background: #0f172a;
+      color: rgba(255,255,255,0.9);
+      font-weight: 600; font-size: 9px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      border-bottom: none;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+    th:hover { background: #1e293b; }
+    th:first-child { text-align: left; padding-left: 16px; color: #fff; font-weight: 700; width: 130px; min-width: 130px; cursor: default; }
+    th:last-child { background: #1e293b; color: #38bdf8; font-weight: 700; }
+    td:first-child { text-align: left; font-weight: 600; color: #1e293b; padding-left: 16px; width: 130px; min-width: 130px; font-size: 10.5px; }
+    tbody td:nth-child(n+2):nth-child(-n+10) { color: #94a3b8; font-weight: 400; font-size: 10.5px; }
+    td:last-child { background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%); font-weight: 700; color: #0c4a6e; font-size: 11px; }
+    tbody tr:nth-child(even) td { background: #fafbfc; }
+    tbody tr:nth-child(even) td:last-child { background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%); }
+    td.empty { color: #d1d5db; }
+
+    /* Column highlight */
+    .col-highlight { background: #eff6ff !important; color: #1e40af !important; font-weight: 600 !important; }
+    thead .col-highlight { background: #1e40af !important; color: #fff !important; }
+
+    /* Row highlight */
+    tbody tr { cursor: pointer; transition: background 0.15s; }
+    tbody tr:hover td { background: #f1f5f9 !important; }
+    tbody tr:hover td:first-child { color: #0ea5e9; }
+    tbody tr:hover td:last-child { background: #bae6fd !important; }
+    .row-selected td { background: #eff6ff !important; }
+    .row-selected td:first-child { color: #1e40af !important; }
+    .row-selected td:last-child { background: #93c5fd !important; }
+
+    /* ── Sparkline panel ── */
+    .side-panel {
+      width: 240px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.3s;
+    }
+    .panel-section { display: flex; flex-direction: column; gap: 8px; }
+    .insights-header { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+    .insights-icon {
+      width: 22px; height: 22px;
+      background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .insights-title { font-size: 12px; font-weight: 700; color: #0f172a; margin: 0; letter-spacing: -0.01em; }
+    .insight {
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border-radius: 10px;
+      border-left: 3px solid #0ea5e9;
+      font-size: 11px; line-height: 1.5; color: #475569;
+    }
+    .insight strong { color: #0f172a; font-weight: 600; }
+    .insight:last-of-type { border-left-color: #8b5cf6; }
+
+    /* Sparkline card */
+    .spark-card {
+      padding: 12px 14px;
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.35s, transform 0.35s;
+      pointer-events: none;
+    }
+    .spark-card.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .spark-label { font-size: 10px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .spark-svg { width: 100%; height: 48px; }
+    .spark-line { fill: none; stroke: #0ea5e9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .spark-area { fill: url(#sparkGrad); opacity: 0.3; }
+    .spark-dot { fill: #0ea5e9; r: 3; transition: r 0.2s; }
+    .spark-dot:hover { r: 5; }
+
+    /* Tooltip */
+    .tooltip {
+      position: fixed;
+      padding: 6px 10px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 500;
+      border-radius: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 100;
+      white-space: nowrap;
+    }
+    .tooltip.show { opacity: 1; }
+
+    /* ── Footer ── */
+    .footer {
+      padding: 8px 36px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      color: #94a3b8;
+      border-top: 1px solid #f1f5f9;
+    }
+    .footer-dot {
+      display: inline-block;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      margin: 0 8px;
+      vertical-align: middle;
+    }
+    .footer-hint {
+      font-style: italic;
+      color: #0ea5e9;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .kpi { animation: fadeUp 0.5s ease both; }
+    .kpi:nth-child(1) { animation-delay: 0.05s; }
+    .kpi:nth-child(2) { animation-delay: 0.1s; }
+    .kpi:nth-child(3) { animation-delay: 0.15s; }
+    .kpi:nth-child(4) { animation-delay: 0.2s; }
+    .kpi:nth-child(5) { animation-delay: 0.25s; }
+    tbody tr { animation: fadeUp 0.4s ease both; }
+    tbody tr:nth-child(1) { animation-delay: 0.1s; }
+    tbody tr:nth-child(2) { animation-delay: 0.14s; }
+    tbody tr:nth-child(3) { animation-delay: 0.18s; }
+    tbody tr:nth-child(4) { animation-delay: 0.22s; }
+    tbody tr:nth-child(5) { animation-delay: 0.26s; }
+    tbody tr:nth-child(6) { animation-delay: 0.30s; }
+    tbody tr:nth-child(7) { animation-delay: 0.34s; }
+    tbody tr:nth-child(8) { animation-delay: 0.38s; }
+    tbody tr:nth-child(9) { animation-delay: 0.42s; }
+    tbody tr:nth-child(10) { animation-delay: 0.46s; }
+    tbody tr:nth-child(11) { animation-delay: 0.50s; }
+    .insight { animation: fadeUp 0.5s ease both; }
+    .insight:nth-child(2) { animation-delay: 0.3s; }
+    .insight:nth-child(3) { animation-delay: 0.4s; }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+  <div class="chart" id="chart">
+
+    <header class="header">
+      <div class="header-left">
+        <h1>FNPL &middot; Funded Loans Profile by Month</h1>
+        <div class="subtitle">Alpha GA1 Simulation &middot; Funded loans only</div>
+      </div>
+      <div class="header-right">
+        <span class="header-tag">GA1.0</span>
+        <span class="header-tag">Mar 2026</span>
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-value" data-target="14867" data-prefix="" data-suffix="" data-format="int">0</div>
+        <div class="kpi-label">Total Loans</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value" data-target="24.8" data-prefix="$" data-suffix="M" data-format="dec1">$0</div>
+        <div class="kpi-label">Funded Amount</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value" data-target="669" data-prefix="" data-suffix="" data-format="int">0</div>
+        <div class="kpi-label">WA VantageScore</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value" data-target="76" data-prefix="$" data-suffix="K" data-format="int">$0</div>
+        <div class="kpi-label">Median Income</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value" data-target="49.9" data-prefix="" data-suffix="%" data-format="dec1">0%</div>
+        <div class="kpi-label">CK Prominent</div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>Metrics</th>
+              <th data-col="1">Sep-25</th>
+              <th data-col="2">Oct-25</th>
+              <th data-col="3">Nov-25</th>
+              <th data-col="4">Dec-25</th>
+              <th data-col="5">Jan-26</th>
+              <th data-col="6">Feb-26</th>
+              <th data-col="7">Mar-26</th>
+              <th data-col="8">Apr-26</th>
+              <th data-col="9">May-26</th>
+              <th data-col="10">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-metric="loans" data-vals="62,1613,265,,9,5738,7180,,,14867">
+              <td># Loans</td>
+              <td>62</td><td>1,613</td><td>265</td>
+              <td class="empty">&mdash;</td>
+              <td>9</td><td>5,738</td><td>7,180</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>14,867</td>
+            </tr>
+            <tr data-metric="funded" data-vals="0.1,3.3,0.5,,0.0,9.0,10.9,,,24.8">
+              <td>$ Funded</td>
+              <td>0.1M</td><td>3.3M</td><td>0.5M</td>
+              <td class="empty">&mdash;</td>
+              <td>0.0M</td><td>9.0M</td><td>10.9M</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>24.8M</td>
+            </tr>
+            <tr data-metric="avgsize" data-vals="1746,2045,1818,,934,1563,1521,,,1667">
+              <td>Avg Loan Size</td>
+              <td>$1,746</td><td>$2,045</td><td>$1,818</td>
+              <td class="empty">&mdash;</td>
+              <td>$934</td><td>$1,563</td><td>$1,521</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>$1,667</td>
+            </tr>
+            <tr data-metric="term" data-vals="5.15,5.33,5.38,,5.58,5.92,6.59,,,5.89">
+              <td>WA Term</td>
+              <td>5.15</td><td>5.33</td><td>5.38</td>
+              <td class="empty">&mdash;</td>
+              <td>5.58</td><td>5.92</td><td>6.59</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>5.89</td>
+            </tr>
+            <tr data-metric="apr" data-vals="23.9,20.0,20.1,,22.3,19.4,19.4,,,18.9">
+              <td>WA APR</td>
+              <td>23.9%</td><td>20.0%</td><td>20.1%</td>
+              <td class="empty">&mdash;</td>
+              <td>22.3%</td><td>19.4%</td><td>19.4%</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>18.9%</td>
+            </tr>
+            <tr data-metric="vantage" data-vals="692,683,675,,639,693,707,,,669">
+              <td>WA Vantage</td>
+              <td>692</td><td>683</td><td>675</td>
+              <td class="empty">&mdash;</td>
+              <td>639</td><td>693</td><td>707</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>669</td>
+            </tr>
+            <tr data-metric="income" data-vals="92399,96786,78629,,53276,71997,75918,,,76030">
+              <td>Median Income</td>
+              <td>$92,399</td><td>$96,786</td><td>$78,629</td>
+              <td class="empty">&mdash;</td>
+              <td>$53,276</td><td>$71,997</td><td>$75,918</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>$76,030</td>
+            </tr>
+            <tr data-metric="ckprom" data-vals="30.6,38.6,41.5,,66.7,52.4,50.8,,,49.9">
+              <td>CK Prominent %</td>
+              <td>30.6%</td><td>38.6%</td><td>41.5%</td>
+              <td class="empty">&mdash;</td>
+              <td>66.7%</td><td>52.4%</td><td>50.8%</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>49.9%</td>
+            </tr>
+            <tr data-metric="baldue" data-vals="1746,2045,1818,,934,1564,1521,,,1667">
+              <td>Avg Bal Due</td>
+              <td>$1,746</td><td>$2,045</td><td>$1,818</td>
+              <td class="empty">&mdash;</td>
+              <td>$934</td><td>$1,564</td><td>$1,521</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>$1,667</td>
+            </tr>
+            <tr data-metric="dti" data-vals="0.41,0.46,0.49,,0.52,0.47,0.45,,,0.44">
+              <td>Avg DTI</td>
+              <td>0.41</td><td>0.46</td><td>0.49</td>
+              <td class="empty">&mdash;</td>
+              <td>0.52</td><td>0.47</td><td>0.45</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>0.44</td>
+            </tr>
+            <tr data-metric="refund" data-vals="46.8,31.4,29.4,,44.4,41.0,42.0,,,40.3">
+              <td>State Refund %</td>
+              <td>46.8%</td><td>31.4%</td><td>29.4%</td>
+              <td class="empty">&mdash;</td>
+              <td>44.4%</td><td>41.0%</td><td>42.0%</td>
+              <td class="empty">&mdash;</td><td class="empty">&mdash;</td>
+              <td>40.3%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <aside class="side-panel">
+        <div class="panel-section" id="insightsSection">
+          <div class="insights-header">
+            <div class="insights-icon">i</div>
+            <p class="insights-title">Key Takeaways</p>
+          </div>
+          <div class="insight">
+            <strong>Credit quality has improved.</strong> WA Vantage 669 and median income $76K point to a stronger book. WA APR 18.9% and term ~5.9 months are in a healthy range.
+          </div>
+          <div class="insight">
+            <strong>Mix is favorable:</strong> ~50% CK Prominent (low-risk) and 40% with prior-year state refund on file—good signal for both engagement and verification.
+          </div>
+        </div>
+
+        <div class="spark-card" id="sparkCard">
+          <div class="spark-label" id="sparkLabel">Select a row</div>
+          <svg class="spark-svg" id="sparkSvg" viewBox="0 0 210 48">
+            <defs>
+              <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0ea5e9"/>
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path class="spark-area" id="sparkArea"/>
+            <path class="spark-line" id="sparkLine"/>
+            <g id="sparkDots"></g>
+          </svg>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>Data as of 03/12/2026 &nbsp;<span class="footer-hint">Click a row for trend &middot; Click a column header to highlight</span></span>
+      <span>sandbox_risk_7216.fnpl_alpha_ga1_sim <span class="footer-dot"></span> loan_origination <span class="footer-dot"></span> agg_auth_id_accepted_refund</span>
+    </footer>
+
+  </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const months = ['Sep-25','Oct-25','Nov-25','Dec-25','Jan-26','Feb-26','Mar-26','Apr-26','May-26','Total'];
+
+    // ── Animated KPI counters ──
+    function animateCounters() {
+      document.querySelectorAll('.kpi-value[data-target]').forEach(el => {
+        const target = parseFloat(el.dataset.target);
+        const prefix = el.dataset.prefix || '';
+        const suffix = el.dataset.suffix || '';
+        const fmt = el.dataset.format;
+        const duration = 1200;
+        const start = performance.now();
+        function tick(now) {
+          const p = Math.min((now - start) / duration, 1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          const v = target * ease;
+          if (fmt === 'int') {
+            el.textContent = prefix + Math.round(v).toLocaleString() + suffix;
+          } else {
+            el.textContent = prefix + v.toFixed(1) + suffix;
+          }
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+    animateCounters();
+
+    // ── Column highlight on header click ──
+    let activeCol = null;
+    document.querySelectorAll('th[data-col]').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = parseInt(th.dataset.col);
+        document.querySelectorAll('.col-highlight').forEach(el => el.classList.remove('col-highlight'));
+        if (activeCol === col) { activeCol = null; return; }
+        activeCol = col;
+        th.classList.add('col-highlight');
+        document.querySelectorAll('tbody tr').forEach(tr => {
+          const td = tr.children[col];
+          if (td) td.classList.add('col-highlight');
+        });
+      });
+    });
+
+    // ── Sparkline on row click ──
+    const sparkCard = document.getElementById('sparkCard');
+    const sparkLabel = document.getElementById('sparkLabel');
+    const sparkLine = document.getElementById('sparkLine');
+    const sparkArea = document.getElementById('sparkArea');
+    const sparkDots = document.getElementById('sparkDots');
+    const tooltip = document.getElementById('tooltip');
+    let selectedRow = null;
+
+    function drawSparkline(tr) {
+      const raw = tr.dataset.vals.split(',');
+      const points = [];
+      raw.forEach((v, i) => {
+        if (i === 9) return; // skip Total
+        if (v !== '') points.push({ idx: i, val: parseFloat(v), label: months[i] });
+      });
+      if (points.length < 2) return;
+
+      const metricName = tr.children[0].textContent;
+      sparkLabel.textContent = metricName + ' — Trend';
+
+      const W = 210, H = 48, padX = 10, padY = 6;
+      const vals = points.map(p => p.val);
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      const range = mx - mn || 1;
+
+      function x(i) { return padX + (i / (points.length - 1)) * (W - 2 * padX); }
+      function y(v) { return padY + (1 - (v - mn) / range) * (H - 2 * padY); }
+
+      const lineD = points.map((p, i) => (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ',' + y(p.val).toFixed(1)).join(' ');
+      sparkLine.setAttribute('d', lineD);
+
+      const areaD = lineD + ' L' + x(points.length - 1).toFixed(1) + ',' + H + ' L' + x(0).toFixed(1) + ',' + H + ' Z';
+      sparkArea.setAttribute('d', areaD);
+
+      sparkDots.innerHTML = '';
+      points.forEach((p, i) => {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', x(i));
+        dot.setAttribute('cy', y(p.val));
+        dot.setAttribute('r', 3);
+        dot.classList.add('spark-dot');
+        dot.addEventListener('mouseenter', e => {
+          tooltip.textContent = p.label + ': ' + p.val;
+          tooltip.classList.add('show');
+          tooltip.style.left = (e.clientX + 10) + 'px';
+          tooltip.style.top = (e.clientY - 28) + 'px';
+        });
+        dot.addEventListener('mousemove', e => {
+          tooltip.style.left = (e.clientX + 10) + 'px';
+          tooltip.style.top = (e.clientY - 28) + 'px';
+        });
+        dot.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+        sparkDots.appendChild(dot);
+      });
+
+      sparkCard.classList.add('visible');
+    }
+
+    document.querySelectorAll('tbody tr').forEach(tr => {
+      tr.addEventListener('click', () => {
+        if (selectedRow === tr) {
+          tr.classList.remove('row-selected');
+          selectedRow = null;
+          sparkCard.classList.remove('visible');
+          return;
+        }
+        if (selectedRow) selectedRow.classList.remove('row-selected');
+        tr.classList.add('row-selected');
+        selectedRow = tr;
+        drawSparkline(tr);
+      });
+    });
+
+    // ── Cell tooltips ──
+    document.querySelectorAll('tbody td').forEach(td => {
+      td.addEventListener('mouseenter', e => {
+        if (td.classList.contains('empty') || td === td.parentElement.firstElementChild) return;
+        const row = td.parentElement;
+        const metric = row.children[0].textContent;
+        const colIdx = Array.from(row.children).indexOf(td);
+        const month = months[colIdx - 1] || '';
+        tooltip.textContent = metric + ' (' + month + '): ' + td.textContent;
+        tooltip.classList.add('show');
+        tooltip.style.left = (e.clientX + 12) + 'px';
+        tooltip.style.top = (e.clientY - 28) + 'px';
+      });
+      td.addEventListener('mousemove', e => {
+        tooltip.style.left = (e.clientX + 12) + 'px';
+        tooltip.style.top = (e.clientY - 28) + 'px';
+      });
+      td.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+    });
+  </script>
+</body>
+</html>
